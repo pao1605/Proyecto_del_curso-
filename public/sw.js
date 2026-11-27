@@ -10,8 +10,8 @@
 // CONFIGURACIÓN DE CACHÉ
 // ========================================
 
-var CACHE_STATIC_NAME = 'static-v19';
-var CACHE_DYNAMIC_NAME = 'dynamic-v15';
+var CACHE_STATIC_NAME = 'static-v20';
+var CACHE_DYNAMIC_NAME = 'dynamic-v16';
 
 var STATIC_FILES = [
   '/',
