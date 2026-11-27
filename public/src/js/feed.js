@@ -2,17 +2,36 @@
 'use strict';
 
 // ========================================
+// UTEQGRAM - FEED DE PUBLICACIONES
+// ========================================
+
+// ========================================
 // REFERENCIAS HTML
 // ========================================
 
-var shareImageButton = document.querySelector('#share-image-button');
-var createPostArea = document.querySelector('#create-post');
-var closeCreatePostModalButton = document.querySelector('#close-create-post-modal-btn');
-var sharedMomentsArea = document.querySelector('#shared-moments');
-var form = document.querySelector('#create-post form');
-var titleInput = document.querySelector('#title');
-var locationInput = document.querySelector('#location');
-var postButton = document.querySelector('#post-btn');
+var shareImageButton =
+  document.querySelector('#share-image-button');
+
+var createPostArea =
+  document.querySelector('#create-post');
+
+var closeCreatePostModalButton =
+  document.querySelector('#close-create-post-modal-btn');
+
+var sharedMomentsArea =
+  document.querySelector('#shared-moments');
+
+var form =
+  document.querySelector('#create-post form');
+
+var titleInput =
+  document.querySelector('#title');
+
+var locationInput =
+  document.querySelector('#location');
+
+var postButton =
+  document.querySelector('#post-btn');
 
 // ========================================
 // CONFIGURACIÓN FIREBASE
@@ -24,6 +43,7 @@ var FIREBASE_URL =
 var FIREBASE_BASE =
   'https://uteqgram-1d226-default-rtdb.firebaseio.com/post/';
 
+// Imagen original para publicaciones sin foto.
 var IMAGE_URL =
   'https://firebasestorage.googleapis.com/v0/b/uteqgram-1d226.firebasestorage.app/o/bella.jpeg?alt=media&token=a9293a17-0509-4bd0-a3d4-58f7bba5ca2f';
 
@@ -32,28 +52,49 @@ var IMAGE_URL =
 // ========================================
 
 var publicacionesRemotas = [];
+
 var sincronizando = false;
 var publicando = false;
 var cargando = false;
 var inicioCompletado = false;
 
+// Fotografías pendientes mostradas desde IndexedDB.
+var urlsTemporales = [];
+
+var TIPOS_IMAGEN = [
+  'image/jpeg',
+  'image/png',
+  'image/webp'
+];
+
+var LIMITE_IMAGEN = 5 * 1024 * 1024;
+
 // ========================================
-// ABRIR Y CERRAR FORMULARIO
+// ABRIR FORMULARIO
 // ========================================
 
 function openCreatePostModal() {
+
   if (createPostArea) {
-    createPostArea.style.transform = 'translateY(0)';
+    createPostArea.style.transform =
+      'translateY(0)';
   }
 }
 
+// ========================================
+// CERRAR FORMULARIO
+// ========================================
+
 function closeCreatePostModal() {
+
   if (createPostArea) {
-    createPostArea.style.transform = 'translateY(100vh)';
+    createPostArea.style.transform =
+      'translateY(100vh)';
   }
 }
 
 if (shareImageButton) {
+
   shareImageButton.addEventListener(
     'click',
     openCreatePostModal
@@ -61,6 +102,7 @@ if (shareImageButton) {
 }
 
 if (closeCreatePostModalButton) {
+
   closeCreatePostModalButton.addEventListener(
     'click',
     closeCreatePostModal
@@ -68,18 +110,21 @@ if (closeCreatePostModalButton) {
 }
 
 // ========================================
-// MOSTRAR MENSAJES SIN ERRORES
+// MOSTRAR MENSAJES
 // ========================================
 
 function mostrarMensaje(mensaje) {
-  var snackbar = document.querySelector('#confirmation-toast');
 
-  // Utilizar MaterialSnackbar solo cuando esté disponible.
+  var snackbar =
+    document.querySelector('#confirmation-toast');
+
   if (
     snackbar &&
     snackbar.MaterialSnackbar &&
-    typeof snackbar.MaterialSnackbar.showSnackbar === 'function'
+    typeof snackbar.MaterialSnackbar.showSnackbar ===
+      'function'
   ) {
+
     snackbar.MaterialSnackbar.showSnackbar({
       message: mensaje,
       timeout: 3500
@@ -88,23 +133,28 @@ function mostrarMensaje(mensaje) {
     return;
   }
 
-  // Alternativa compatible con iPhone y Android.
+  // Alternativa compatible con móviles.
   console.log('UTEQGram: ' + mensaje);
 
-  var aviso = document.getElementById('uteqgram-aviso');
+  var aviso =
+    document.getElementById('uteqgram-aviso');
 
   if (!aviso) {
+
     aviso = document.createElement('div');
+
     aviso.id = 'uteqgram-aviso';
 
     aviso.style.position = 'fixed';
     aviso.style.bottom = '24px';
     aviso.style.left = '50%';
     aviso.style.transform = 'translateX(-50%)';
+
     aviso.style.background = '#323232';
     aviso.style.color = '#ffffff';
     aviso.style.padding = '12px 18px';
     aviso.style.borderRadius = '8px';
+
     aviso.style.zIndex = '99999';
     aviso.style.maxWidth = '85%';
     aviso.style.textAlign = 'center';
@@ -118,19 +168,31 @@ function mostrarMensaje(mensaje) {
 
   clearTimeout(mostrarMensaje.temporizador);
 
-  mostrarMensaje.temporizador = setTimeout(function() {
-    aviso.style.display = 'none';
-  }, 3500);
+  mostrarMensaje.temporizador = setTimeout(
+    function() {
+      aviso.style.display = 'none';
+    },
+    3500
+  );
 }
 
 // ========================================
-// ELIMINAR TARJETAS DE PANTALLA
+// LIMPIAR TARJETAS
 // ========================================
 
 function clearCards() {
+
   if (!sharedMomentsArea) return;
 
+  // Liberar URLs de fotografías temporales.
+  urlsTemporales.forEach(function(url) {
+    URL.revokeObjectURL(url);
+  });
+
+  urlsTemporales = [];
+
   while (sharedMomentsArea.firstChild) {
+
     sharedMomentsArea.removeChild(
       sharedMomentsArea.firstChild
     );
@@ -142,51 +204,96 @@ function clearCards() {
 // ========================================
 
 function createCard(data, pendiente) {
+
   if (!data || !sharedMomentsArea) return;
 
-  var cardWrapper = document.createElement('div');
+  var cardWrapper =
+    document.createElement('div');
 
   cardWrapper.className =
     'shared-moment-card mdl-card mdl-shadow--2dp';
 
-  // IMAGEN
-  var cardTitle = document.createElement('div');
+  // ========================================
+  // IMAGEN DE LA PUBLICACIÓN
+  // ========================================
+
+  var cardTitle =
+    document.createElement('div');
 
   cardTitle.className = 'mdl-card__title';
 
-  if (data.image) {
+  var imagenVisible = data.image;
+
+  // Si la fotografía todavía no está
+  // sincronizada, obtenerla desde IndexedDB.
+  if (
+    pendiente &&
+    data.imageBlob instanceof Blob
+  ) {
+
+    imagenVisible =
+      URL.createObjectURL(data.imageBlob);
+
+    urlsTemporales.push(imagenVisible);
+  }
+
+  if (imagenVisible) {
+
     cardTitle.style.backgroundImage =
-      'url("' + data.image + '")';
+      'url("' + imagenVisible + '")';
   }
 
   cardTitle.style.backgroundSize = 'cover';
   cardTitle.style.backgroundPosition = 'center';
   cardTitle.style.height = '180px';
 
+  // ========================================
   // TÍTULO
-  var cardTitleText = document.createElement('h2');
+  // ========================================
 
-  cardTitleText.className = 'mdl-card__title-text';
+  var cardTitleText =
+    document.createElement('h2');
+
+  cardTitleText.className =
+    'mdl-card__title-text';
+
   cardTitleText.style.color = 'white';
-  cardTitleText.textContent = data.title || '';
+
+  cardTitleText.textContent =
+    data.title || '';
 
   cardTitle.appendChild(cardTitleText);
+
   cardWrapper.appendChild(cardTitle);
 
+  // ========================================
   // UBICACIÓN
-  var cardSupportingText = document.createElement('div');
+  // ========================================
 
-  cardSupportingText.className = 'mdl-card__supporting-text';
-  cardSupportingText.textContent = data.location || '';
+  var cardSupportingText =
+    document.createElement('div');
+
+  cardSupportingText.className =
+    'mdl-card__supporting-text';
+
+  cardSupportingText.textContent =
+    data.location || '';
+
   cardSupportingText.style.textAlign = 'center';
 
   cardWrapper.appendChild(cardSupportingText);
 
-  // INDICADOR OFFLINE
-  if (pendiente) {
-    var estado = document.createElement('div');
+  // ========================================
+  // ESTADO DE SINCRONIZACIÓN
+  // ========================================
 
-    estado.textContent = 'Pendiente de sincronización';
+  if (pendiente) {
+
+    var estado =
+      document.createElement('div');
+
+    estado.textContent =
+      'Pendiente de sincronización';
 
     estado.style.color = '#e65100';
     estado.style.fontSize = '13px';
@@ -199,12 +306,21 @@ function createCard(data, pendiente) {
 
   sharedMomentsArea.appendChild(cardWrapper);
 
-  // Actualizar componentes Material Design Lite.
+  // Actualizar Material Design Lite.
   if (typeof componentHandler !== 'undefined') {
+
     try {
-      componentHandler.upgradeElement(cardWrapper);
+
+      componentHandler.upgradeElement(
+        cardWrapper
+      );
+
     } catch (error) {
-      console.warn('Error de Material Design:', error);
+
+      console.warn(
+        'Error de Material Design:',
+        error
+      );
     }
   }
 }
@@ -214,10 +330,18 @@ function createCard(data, pendiente) {
 // ========================================
 
 async function obtenerPendientes() {
+
   try {
+
     return await readAllData('sync-posts');
+
   } catch (error) {
-    console.error('Error leyendo pendientes:', error);
+
+    console.error(
+      'Error leyendo pendientes:',
+      error
+    );
+
     throw error;
   }
 }
@@ -227,11 +351,15 @@ async function obtenerPendientes() {
 // ========================================
 
 async function actualizarFeed() {
+
   var pendientes;
 
   try {
+
     pendientes = await obtenerPendientes();
+
   } catch (error) {
+
     // No borrar el feed si IndexedDB falla.
     return;
   }
@@ -239,8 +367,9 @@ async function actualizarFeed() {
   var publicaciones = [];
   var ids = new Set();
 
-  // PRIMERO LAS PUBLICACIONES PENDIENTES
+  // PRIMERO MOSTRAR PUBLICACIONES PENDIENTES
   pendientes.forEach(function(post) {
+
     if (!post) return;
 
     publicaciones.push({
@@ -253,11 +382,16 @@ async function actualizarFeed() {
     }
   });
 
-  // DESPUÉS LAS PUBLICACIONES DE FIREBASE
+  // DESPUÉS MOSTRAR LAS PUBLICACIONES REMOTAS
   publicacionesRemotas.forEach(function(post) {
+
     if (!post) return;
 
-    if (post.id && ids.has(String(post.id))) {
+    // Evitar mostrar publicaciones duplicadas.
+    if (
+      post.id &&
+      ids.has(String(post.id))
+    ) {
       return;
     }
 
@@ -271,10 +405,15 @@ async function actualizarFeed() {
     }
   });
 
+  // LIMPIAR Y VOLVER A DIBUJAR EL FEED
   clearCards();
 
   publicaciones.forEach(function(item) {
-    createCard(item.data, item.pendiente);
+
+    createCard(
+      item.data,
+      item.pendiente
+    );
   });
 
   console.log(
@@ -289,35 +428,48 @@ async function actualizarFeed() {
 // ========================================
 
 async function cargarPublicaciones() {
+
   if (cargando) return;
 
   cargando = true;
 
   try {
-    var response = await fetch(FIREBASE_URL, {
-      method: 'GET',
-      cache: 'no-store'
-    });
+
+    var response = await fetch(
+      FIREBASE_URL,
+      {
+        method: 'GET',
+        cache: 'no-store'
+      }
+    );
 
     if (!response.ok) {
-      throw new Error('Firebase HTTP ' + response.status);
+
+      throw new Error(
+        'Firebase HTTP ' + response.status
+      );
     }
 
     var datos = await response.json();
 
     var nuevasPublicaciones = [];
 
-    // Conservar las publicaciones anteriores.
-    if (datos && typeof datos === 'object') {
+    if (
+      datos &&
+      typeof datos === 'object'
+    ) {
+
       Object.keys(datos).forEach(function(key) {
+
         var post = datos[key];
 
-        if (!post || typeof post !== 'object') {
+        if (
+          !post ||
+          typeof post !== 'object'
+        ) {
           return;
         }
 
-        // Algunas publicaciones antiguas no tienen ID.
-        // Se usa la clave de Firebase para el caché local.
         nuevasPublicaciones.push(
           Object.assign({}, post, {
             id: post.id || key
@@ -328,10 +480,11 @@ async function cargarPublicaciones() {
 
     publicacionesRemotas = nuevasPublicaciones;
 
-    // Guardar copia local para consultar sin internet.
+    // Guardar publicaciones remotas en IndexedDB.
     await clearAllData('posts');
 
     for (var post of publicacionesRemotas) {
+
       await writeData('posts', post);
     }
 
@@ -341,17 +494,22 @@ async function cargarPublicaciones() {
     );
 
   } catch (error) {
+
     console.warn(
       'Firebase no disponible, usando datos locales:',
       error
     );
 
-    // Recuperar datos locales cuando no hay red.
-    // No borrar las publicaciones que ya están visibles.
+    // Recuperar publicaciones offline.
     if (publicacionesRemotas.length === 0) {
+
       try {
-        publicacionesRemotas = await readAllData('posts');
+
+        publicacionesRemotas =
+          await readAllData('posts');
+
       } catch (errorLocal) {
+
         console.error(
           'Error leyendo publicaciones locales:',
           errorLocal
@@ -360,21 +518,26 @@ async function cargarPublicaciones() {
     }
 
   } finally {
+
     cargando = false;
+
     await actualizarFeed();
   }
 }
 
 // ========================================
-// CREAR IDENTIFICADOR ÚNICO
+// GENERAR ID ÚNICO
 // ========================================
 
 function generarId() {
+
   if (
     window.crypto &&
     typeof window.crypto.randomUUID === 'function'
   ) {
-    return 'post_' + window.crypto.randomUUID();
+
+    return 'post_' +
+      window.crypto.randomUUID();
   }
 
   return 'post_' +
@@ -383,74 +546,260 @@ function generarId() {
 }
 
 // ========================================
+// PREPARAR PUBLICACIÓN PARA FIREBASE
+// ========================================
+
+// Realtime Database almacena el enlace
+// de la fotografía, no sus bytes.
+
+function postParaFirebase(post, urlImagen) {
+
+  return {
+
+    id: post.id,
+
+    title: post.title,
+
+    location: post.location,
+
+    image:
+      urlImagen ||
+      post.image ||
+      IMAGE_URL
+
+  };
+}
+
+// ========================================
+// SUBIR FOTOGRAFÍA PENDIENTE
+// ========================================
+
+async function subirImagenPendiente(post) {
+
+  // Si no se seleccionó fotografía,
+  // conservar la imagen predeterminada.
+  if (!(post.imageBlob instanceof Blob)) {
+
+    return post.image || IMAGE_URL;
+  }
+
+  // Comprobar que Firebase esté preparado.
+  if (
+    typeof firebaseStorage === 'undefined' ||
+    typeof usuarioFirebasePromise === 'undefined'
+  ) {
+
+    throw new Error(
+      'Firebase Storage o Authentication no están preparados'
+    );
+  }
+
+  // Esperar al usuario anónimo.
+  var usuario = await usuarioFirebasePromise;
+
+  if (!usuario || !usuario.uid) {
+
+    throw new Error(
+      'No hay sesión anónima de Firebase'
+    );
+  }
+
+  var tipo =
+    post.imageType ||
+    post.imageBlob.type;
+
+  var extensiones = {
+
+    'image/jpeg': '.jpg',
+    'image/png': '.png',
+    'image/webp': '.webp'
+
+  };
+
+  // Validar formato y tamaño.
+  if (
+    !extensiones[tipo] ||
+    post.imageBlob.size > LIMITE_IMAGEN
+  ) {
+
+    throw new Error(
+      'Imagen inválida o mayor a 5 MB'
+    );
+  }
+
+  // Nombre estable para evitar duplicados.
+  var nombreSeguro =
+    String(post.id).replace(
+      /[^a-zA-Z0-9_-]/g,
+      '_'
+    );
+
+  // Carpeta individual del usuario.
+  var ruta =
+    'publicaciones/' +
+    usuario.uid + '/' +
+    nombreSeguro +
+    extensiones[tipo];
+
+  var referencia =
+    firebaseStorage.ref(ruta);
+
+  // Comprobar si ya existe la fotografía.
+  // Esto permite recuperar su URL
+  // si un intento anterior se interrumpió.
+  try {
+
+    return await referencia.getDownloadURL();
+
+  } catch (error) {
+
+    if (error.code !== 'storage/object-not-found') {
+
+      throw error;
+    }
+  }
+
+  console.log(
+    'Subiendo imagen pendiente:',
+    ruta
+  );
+
+  // Subir la fotografía real.
+  await referencia.put(
+    post.imageBlob,
+    {
+      contentType: tipo
+    }
+  );
+
+  // Obtener enlace de descarga.
+  return await referencia.getDownloadURL();
+}
+
+// ========================================
 // SINCRONIZAR PUBLICACIONES PENDIENTES
 // ========================================
 
 async function sincronizarPublicaciones() {
-  // navigator.onLine es orientativo.
-  // El fetch confirmará si Firebase responde.
-  if (sincronizando || !navigator.onLine) {
+
+  // Evitar sincronizaciones simultáneas.
+  if (
+    sincronizando ||
+    !navigator.onLine
+  ) {
     return;
   }
 
   sincronizando = true;
 
   try {
-    var pendientes = await obtenerPendientes();
+
+    var pendientes =
+      await obtenerPendientes();
+
     var exitosos = 0;
 
     for (var post of pendientes) {
+
       try {
-        // Clave estable para evitar duplicaciones.
-        var clave = String(post.id).replace(
-          /[.#$\[\]\/]/g,
-          '_'
-        );
 
-        var destino = FIREBASE_BASE +
-          encodeURIComponent(clave) + '.json';
-
-        var response = await fetch(destino, {
-          method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json',
-            'Accept': 'application/json'
-          },
-          body: JSON.stringify(post)
-        });
-
-        if (!response.ok) {
-          throw new Error(
-            'Error HTTP: ' + response.status
+        // Clave estable para evitar duplicados.
+        var clave =
+          String(post.id).replace(
+            /[.#$\[\]\/]/g,
+            '_'
           );
-        }
 
-        // Asegurar primero la copia local.
-        await writeData('posts', post);
+        var destino =
+          FIREBASE_BASE +
+          encodeURIComponent(clave) +
+          '.json';
 
-        // Quitar de pendientes solamente cuando
-        // Firebase haya confirmado la publicación.
-        await deleteItemFromData('sync-posts', post.id);
+        // ========================================
+        // SUBIR PRIMERO LA FOTOGRAFÍA
+        // ========================================
 
-        // Agregar a la lista en pantalla.
-        var existe = publicacionesRemotas.some(
-          function(item) {
-            return item.id === post.id;
+        var urlImagen =
+          await subirImagenPendiente(post);
+
+        // Crear objeto sin datos binarios.
+        var remoto =
+          postParaFirebase(
+            post,
+            urlImagen
+          );
+
+        // ========================================
+        // GUARDAR PUBLICACIÓN EN FIREBASE
+        // ========================================
+
+        var response = await fetch(
+          destino,
+          {
+            method: 'PUT',
+
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json'
+            },
+
+            body: JSON.stringify(remoto)
           }
         );
 
-        if (!existe) {
-          publicacionesRemotas.unshift(post);
+        if (!response.ok) {
+
+          throw new Error(
+            'Firebase HTTP ' +
+            response.status
+          );
+        }
+
+        // Guardar copia final local.
+        await writeData(
+          'posts',
+          remoto
+        );
+
+        // Eliminar pendiente después de confirmar.
+        await deleteItemFromData(
+          'sync-posts',
+          post.id
+        );
+
+        // ========================================
+        // ACTUALIZAR PUBLICACIONES EN MEMORIA
+        // ========================================
+
+        var indice =
+          publicacionesRemotas.findIndex(
+            function(item) {
+              return item.id === remoto.id;
+            }
+          );
+
+        if (indice === -1) {
+
+          publicacionesRemotas.unshift(
+            remoto
+          );
+
+        } else {
+
+          publicacionesRemotas[indice] =
+            remoto;
         }
 
         exitosos++;
 
         console.log(
           'Publicación sincronizada:',
-          post.title
+          remoto.title
         );
 
       } catch (error) {
+
+        // No eliminar una publicación fallida.
         console.warn(
           'Publicación todavía pendiente:',
           post.title,
@@ -459,122 +808,243 @@ async function sincronizarPublicaciones() {
       }
     }
 
+    // Refrescar tarjetas.
     await actualizarFeed();
 
     if (exitosos > 0) {
+
       mostrarMensaje(
-        exitosos + ' publicación(es) sincronizada(s)'
+        exitosos +
+        ' publicación(es) sincronizada(s)'
       );
 
-      // Consultar el estado actualizado de Firebase.
       await cargarPublicaciones();
     }
 
   } catch (error) {
+
     console.error(
       'Error general de sincronización:',
       error
     );
 
   } finally {
+
     sincronizando = false;
   }
 }
 
 // ========================================
-// CREAR PUBLICACIÓN
+// CREAR NUEVA PUBLICACIÓN
 // ========================================
 
 if (form) {
-  form.addEventListener('submit', async function(event) {
-    event.preventDefault();
 
-    if (publicando) return;
+  form.addEventListener(
+    'submit',
+    async function(event) {
 
-    var titulo = titleInput.value.trim();
-    var ubicacion = locationInput.value.trim();
+      event.preventDefault();
 
-    if (!titulo || !ubicacion) {
-      alert(
-        'Por favor, ingresa un título y una ubicación.'
-      );
-      return;
-    }
+      if (publicando) return;
 
-    publicando = true;
+      var titulo =
+        titleInput.value.trim();
 
-    if (postButton) {
-      postButton.disabled = true;
-    }
+      var ubicacion =
+        locationInput.value.trim();
 
-    var post = {
-      id: generarId(),
-      title: titulo,
-      location: ubicacion,
-      image: IMAGE_URL
-    };
+      // ========================================
+      // VALIDACIONES
+      // ========================================
 
-    try {
-      // GUARDAR SIEMPRE PRIMERO EN INDEXEDDB
-      await writeData('sync-posts', post);
+      if (!titulo || !ubicacion) {
 
-      // MOSTRAR INMEDIATAMENTE EN EL FEED
-      await actualizarFeed();
-
-      // CERRAR FORMULARIO
-      closeCreatePostModal();
-      form.reset();
-
-      if (navigator.onLine) {
-        mostrarMensaje(
-          'Publicación guardada. Sincronizando...'
+        alert(
+          'Por favor, ingresa un título y una ubicación.'
         );
 
-        await sincronizarPublicaciones();
-
-      } else {
-        mostrarMensaje(
-          'Publicación guardada sin internet'
-        );
+        return;
       }
 
-    } catch (error) {
-      console.error('Error al publicar:', error);
+      if (titulo.length > 100) {
 
-      alert(
-        'No se pudo completar la publicación. ' +
-        'Revisa la consola.'
-      );
+        alert(
+          'El título no debe superar 100 caracteres.'
+        );
 
-    } finally {
-      publicando = false;
+        return;
+      }
+
+      if (ubicacion.length > 150) {
+
+        alert(
+          'La ubicación no debe superar 150 caracteres.'
+        );
+
+        return;
+      }
+
+      // Obtener fotografía desde camera.js.
+      var archivo =
+        typeof selectedImageFile !== 'undefined'
+          ? selectedImageFile
+          : null;
+
+      // Comprobar formato y tamaño.
+      if (
+        archivo &&
+        (
+          TIPOS_IMAGEN.indexOf(archivo.type) === -1 ||
+          archivo.size > LIMITE_IMAGEN
+        )
+      ) {
+
+        alert(
+          'Usa una foto JPG, PNG o WebP de hasta 5 MB.'
+        );
+
+        return;
+      }
+
+      publicando = true;
 
       if (postButton) {
-        postButton.disabled = false;
+        postButton.disabled = true;
+      }
+
+      // ========================================
+      // PREPARAR PUBLICACIÓN
+      // ========================================
+
+      var post = {
+
+        id: generarId(),
+
+        title: titulo,
+
+        location: ubicacion,
+
+        image: IMAGE_URL
+      };
+
+      if (archivo) {
+
+        // Guardar los bytes de la fotografía.
+        // Las URLs blob: no sobreviven al reinicio.
+        post.imageBlob = archivo;
+
+        post.imageType = archivo.type;
+
+        post.image = '';
+      }
+
+      try {
+
+        // ========================================
+        // GUARDAR PRIMERO EN INDEXEDDB
+        // ========================================
+
+        await writeData(
+          'sync-posts',
+          post
+        );
+
+        console.log(
+          'Publicación guardada en IndexedDB:',
+          post.title
+        );
+
+        // ========================================
+        // MOSTRAR AL INSTANTE
+        // ========================================
+
+        await actualizarFeed();
+
+        // ========================================
+        // CERRAR Y LIMPIAR FORMULARIO
+        // ========================================
+
+        closeCreatePostModal();
+
+        form.reset();
+
+        if (
+          typeof quitarFotografia === 'function'
+        ) {
+
+          quitarFotografia();
+        }
+
+        // ========================================
+        // SINCRONIZAR SI HAY INTERNET
+        // ========================================
+
+        if (navigator.onLine) {
+
+          mostrarMensaje(
+            'Publicación guardada. Sincronizando...'
+          );
+
+          await sincronizarPublicaciones();
+
+        } else {
+
+          mostrarMensaje(
+            'Publicación guardada sin internet'
+          );
+        }
+
+      } catch (error) {
+
+        console.error(
+          'Error al publicar:',
+          error
+        );
+
+        alert(
+          'No se pudo completar la publicación. Revisa la consola.'
+        );
+
+      } finally {
+
+        publicando = false;
+
+        if (postButton) {
+          postButton.disabled = false;
+        }
       }
     }
-  });
+  );
 }
 
 // ========================================
 // RECUPERAR CONEXIÓN
 // ========================================
 
-window.addEventListener('online', function() {
-  console.log('Internet recuperado');
+window.addEventListener(
+  'online',
+  function() {
 
-  sincronizarPublicaciones();
-});
+    console.log('Internet recuperado');
+
+    sincronizarPublicaciones();
+  }
+);
 
 // ========================================
 // VOLVER A ABRIR LA PWA
 // ========================================
 
-window.addEventListener('pageshow', function() {
-  if (inicioCompletado) {
-    sincronizarPublicaciones();
+window.addEventListener(
+  'pageshow',
+  function() {
+
+    if (inicioCompletado) {
+      sincronizarPublicaciones();
+    }
   }
-});
+);
 
 // ========================================
 // REGRESAR A PRIMER PLANO
@@ -583,45 +1053,66 @@ window.addEventListener('pageshow', function() {
 document.addEventListener(
   'visibilitychange',
   function() {
-    if (!document.hidden && inicioCompletado) {
+
+    if (
+      !document.hidden &&
+      inicioCompletado
+    ) {
+
       sincronizarPublicaciones();
     }
   }
 );
 
-// Reintentar mientras UTEQGram esté abierta.
-setInterval(function() {
-  if (!document.hidden && navigator.onLine) {
-    sincronizarPublicaciones();
-  }
-}, 20000);
+// ========================================
+// REINTENTAR CON LA PWA ABIERTA
+// ========================================
+
+setInterval(
+  function() {
+
+    if (
+      !document.hidden &&
+      navigator.onLine
+    ) {
+
+      sincronizarPublicaciones();
+    }
+
+  },
+  20000
+);
 
 // ========================================
-// INICIAR LA APLICACIÓN
+// INICIAR UTEQGRAM
 // ========================================
 
 async function iniciarFeed() {
+
   console.log('Iniciando UTEQGram...');
 
-  // Primero mostrar publicaciones almacenadas.
+  // Mostrar primero datos locales.
   try {
-    publicacionesRemotas = await readAllData('posts');
+
+    publicacionesRemotas =
+      await readAllData('posts');
 
     await actualizarFeed();
 
   } catch (error) {
+
     console.error(
       'Error al recuperar publicaciones locales:',
       error
     );
   }
 
-  // Después consultar Firebase.
+  // Obtener publicaciones actuales.
   await cargarPublicaciones();
 
   inicioCompletado = true;
 
-  // Intentar sincronizar publicaciones pendientes.
+  // Sincronizar pendientes.
   await sincronizarPublicaciones();
 }
 

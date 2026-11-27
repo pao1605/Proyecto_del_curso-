@@ -71,3 +71,52 @@
         height: 200px;
     }
 }
+
+
+/* ========================================
+   CÁMARA Y GALERÍA - UTEQGRAM
+======================================== */
+
+.camera-section {
+  width: 100%;
+  max-width: 400px;
+  margin: 20px auto;
+  padding: 10px;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.camera-buttons {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 15px 0;
+}
+
+.camera-buttons button {
+  min-width: 130px;
+}
+
+.camera-buttons .material-icons {
+  vertical-align: middle;
+  margin-right: 5px;
+}
+
+#image-preview-container {
+  margin-top: 20px;
+  text-align: center;
+}
+
+#image-preview-container[hidden] {
+  display: none;
+}
+
+#image-preview {
+  width: 100%;
+  max-width: 320px;
+  max-height: 260px;
+  object-fit: contain;
+  border-radius: 8px;
+  margin-bottom: 10px;
+}

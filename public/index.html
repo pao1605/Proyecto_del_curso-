@@ -90,6 +90,74 @@
             <input class="mdl-textfield__input" type="text" id="location">
             <label class="mdl-textfield__label" for="location" name="location">Location</label>
           </div>
+
+<!-- ===================================== -->
+<!-- CÁMARA Y GALERÍA - UTEQGRAM -->
+<!-- ===================================== -->
+
+<div class="camera-section">
+
+  <h6>Agregar fotografía</h6>
+
+  <!-- Abrir cámara del dispositivo -->
+  <input
+    type="file"
+    id="camera-input"
+    accept="image/*"
+    capture="environment"
+    hidden
+  >
+
+  <!-- Seleccionar imagen de galería -->
+  <input
+    type="file"
+    id="gallery-input"
+    accept="image/*"
+    hidden
+  >
+
+  <div class="camera-buttons">
+
+    <button
+      type="button"
+      id="open-camera-btn"
+      class="mdl-button mdl-js-button mdl-button--raised mdl-button--colored"
+    >
+      <i class="material-icons">photo_camera</i>
+      Cámara
+    </button>
+
+    <button
+      type="button"
+      id="open-gallery-btn"
+      class="mdl-button mdl-js-button mdl-button--raised mdl-button--colored"
+    >
+      <i class="material-icons">photo_library</i>
+      Galería
+    </button>
+
+  </div>
+
+  <!-- Vista previa -->
+  <div id="image-preview-container" hidden>
+    <p>Vista previa de la fotografía</p>
+
+    <img
+      id="image-preview"
+      alt="Fotografía seleccionada"
+    >
+
+    <button
+      type="button"
+      id="remove-image-btn"
+      class="mdl-button mdl-js-button"
+    >
+      Quitar fotografía
+    </button>
+  </div>
+
+</div>
+
           <br>
           <div>
             <button class="mdl-button mdl-js-button mdl-button--raised mdl-button--colored mdl-color--accent"
@@ -124,10 +192,31 @@
     </main>
   </div>
 </div>
+
+<!-- MATERIAL DESIGN -->
 <script defer src="/src/js/material.min.js"></script>
+
+<!-- FIREBASE SDK -->
+<script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-storage-compat.js"></script>
+
+<!-- CONFIGURACIÓN FIREBASE -->
+<script src="/src/js/firebase-config.js"></script>
+
+<!-- INDEXEDDB Y UTILIDADES -->
 <script src="/src/js/idb.js"></script>
 <script src="/src/js/utility.js"></script>
+
+<!-- FUNCIONAMIENTO ORIGINAL -->
 <script src="/src/js/app.js"></script>
 <script src="/src/js/feed.js"></script>
+
+<!-- CÁMARA Y GALERÍA -->
+<script src="/src/js/camera.js?v=4"></script>
+
+</body>
+</html>
+
 </body>
 </html>
